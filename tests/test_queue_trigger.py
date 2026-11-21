@@ -84,6 +84,17 @@ def test_transient_failure_at_max_attempts_dead_letters(dead_letter_box):
     assert json.loads(dead_letter_box[0])["id"] == notification.id
 
 
+def test_transient_failure_at_max_attempts_without_dead_letter_handler():
+    sender = FakeSender(fail_with=SenderTransientError("still down"))
+    notification = make_notification(attempts=MAX_ATTEMPTS - 1)
+    outcome, bumped = process_queued_message(
+        build_queue_message(notification),
+        sender_factory=lambda _channel: sender,
+    )
+    assert outcome is Outcome.DEAD_LETTERED
+    assert bumped is not None and bumped.attempts == MAX_ATTEMPTS
+
+
 def test_permanent_failure_dead_letters_immediately(dead_letter_box):
     sender = FakeSender(fail_with=SenderPermanentError("bad address"))
     outcome, _ = process_queued_message(

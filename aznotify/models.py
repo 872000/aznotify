@@ -137,15 +137,18 @@ def validate_payload(data: object) -> NotificationRequest:
     if subject is not None:
         if not isinstance(subject, str):
             errors.append("subject must be a string when provided")
-        elif len(subject) > MAX_SUBJECT_LENGTH:
+        elif len(subject.strip()) > MAX_SUBJECT_LENGTH:
             errors.append(f"subject must be at most {MAX_SUBJECT_LENGTH} characters")
 
     if errors:
         raise ValidationError(errors)
 
+    # Normalise like recipient/message: trim padding, and treat a
+    # blank subject as no subject rather than storing whitespace.
+    clean_subject = subject.strip() if isinstance(subject, str) else None
     return NotificationRequest(
         recipient=str(data["recipient"]).strip(),
         channel=str(channel),
         message=str(message).strip(),
-        subject=str(subject) if isinstance(subject, str) else None,
+        subject=clean_subject or None,
     )

@@ -135,6 +135,28 @@ def test_whitespace_is_stripped():
     assert req.message == "Hi there"
 
 
+def test_subject_is_stripped_and_blank_subject_becomes_none():
+    req = validate_payload(
+        {
+            "recipient": "a@b.com",
+            "channel": "email",
+            "message": "Hi",
+            "subject": "  Greeting  ",
+        }
+    )
+    assert req.subject == "Greeting"
+
+    req = validate_payload(
+        {
+            "recipient": "a@b.com",
+            "channel": "email",
+            "message": "Hi",
+            "subject": "   ",
+        }
+    )
+    assert req.subject is None
+
+
 def test_extra_fields_are_ignored():
     req = validate_payload(
         {
